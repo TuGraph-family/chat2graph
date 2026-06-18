@@ -3,15 +3,18 @@
 Provides CRUD operations and configuration reconstruction for Agent persistence.
 """
 
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
+from app.core.agent.agent import Agent, AgentConfig, Profile
+from app.core.common.logger import Chat2GraphLogger
 from app.core.dal.dao.dao import Dao
 from app.core.dal.do.agent_do import AgentDo
-from app.core.agent.agent import Agent, AgentConfig, Profile
 from app.core.reasoner.reasoner import Reasoner
 from app.core.workflow.workflow import Workflow
-from app.utils.logger import logger
+
+logger = Chat2GraphLogger.get_logger(__name__)
 
 
 class AgentDao(Dao[AgentDo]):

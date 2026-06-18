@@ -1,13 +1,13 @@
-from typing import List, Optional, TYPE_CHECKING
+from typing import List, Optional
 
 from app.core.agent.agent import AgentConfig
 from app.core.agent.expert import Expert
 from app.core.agent.leader import Leader
+from app.core.common.logger import Chat2GraphLogger
 from app.core.common.singleton import Singleton
-from app.utils.logger import logger
+from app.core.dal.dao.agent_dao import AgentDao
 
-if TYPE_CHECKING:
-    from app.core.dal.dao.agent_dao import AgentDao
+logger = Chat2GraphLogger.get_logger(__name__)
 
 
 class AgentService(metaclass=Singleton):
@@ -15,8 +15,10 @@ class AgentService(metaclass=Singleton):
 
     def __init__(self):
         self._leaders: List[Leader] = []
-        # DAO for agent persistence
-        self._agent_dao: Optional['AgentDao'] = None
+        # the AgentDao is initialized by the DaoFactory before the services are, so it is
+        # already available here; this avoids relying on every caller remembering to invoke
+        # set_agent_dao() before creating agents through the AgentWrapper.
+        self._agent_dao: Optional[AgentDao] = AgentDao.instance
 
     def set_agent_dao(self, agent_dao: 'AgentDao') -> None:
         """Set the AgentDao for persistence.
@@ -31,6 +33,13 @@ class AgentService(metaclass=Singleton):
         """Set the leader. The agent service now manages only one leader."""
         self._leaders = [leader]
 
+        if self._agent_dao:
+            leader.state.set_agent_dao(self._agent_dao)
+            try:
+                self._agent_dao.save_agent_config(leader)
+            except Exception as e:
+                logger.error(f"Failed to persist leader {leader.get_profile().name}: {e}")
+
     def create_expert(self, expert_config: AgentConfig) -> None:
         """Create an expert and add it to the leader."""
         self.leader.state.create_expert(expert_config)
@@ -38,6 +47,12 @@ class AgentService(metaclass=Singleton):
     def add_expert(self, expert: Expert) -> None:
         """Add an expert to the leader."""
         self.leader.state.add_expert(expert)
+
+        if self._agent_dao:
+            try:
+                self._agent_dao.save_agent_config(expert)
+            except Exception as e:
+                logger.error(f"Failed to persist expert {expert.get_profile().name}: {e}")
 
     @property
     def leader(self) -> Leader:

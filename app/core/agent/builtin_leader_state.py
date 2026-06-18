@@ -1,9 +1,11 @@
-from typing import List, Dict
+from typing import Dict, List
 
 from app.core.agent.agent import AgentConfig
 from app.core.agent.expert import Expert
 from app.core.agent.leader_state import LeaderState
-from app.utils.logger import logger
+from app.core.common.logger import Chat2GraphLogger
+
+logger = Chat2GraphLogger.get_logger(__name__)
 
 
 class BuiltinLeaderState(LeaderState):
