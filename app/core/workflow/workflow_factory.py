@@ -3,9 +3,12 @@
 Creates Workflow instances based on type and configuration.
 """
 
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
+
+from app.core.common.logger import Chat2GraphLogger
 from app.core.workflow.workflow import Workflow
-from app.utils.logger import logger
+
+logger = Chat2GraphLogger.get_logger(__name__)
 
 
 class WorkflowFactory:
