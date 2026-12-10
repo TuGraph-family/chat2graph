@@ -367,3 +367,36 @@ async def test_websocket_url_conversion(mock_session):
         mock_ws_client.assert_called_once()
         call_args = mock_ws_client.call_args[0]
         assert call_args[0] == "ws://localhost:8931/ws"
+
+
+@pytest.mark.asyncio
+async def test_streamable_http_uses_configured_url_as_is(mock_session):
+    """Test Streamable HTTP connects to the configured endpoint URL unchanged."""
+    transport_config = McpTransportConfig(
+        transport_type=McpTransportType.STREAMABLE_HTTP,
+        url="https://api.getfloo.com/mcp",
+        headers={"Authorization": "Bearer test-key"},
+    )
+    config = McpConfig(
+        type=ToolGroupType.MCP, name="test_streamable_url", transport_config=transport_config
+    )
+    conn = McpConnection(tool_group_config=config)
+
+    with (
+        patch(
+            "app.core.toolkit.mcp.mcp_connection.streamablehttp_client"
+        ) as mock_streamable_client,
+        patch("app.core.toolkit.mcp.mcp_connection.ClientSession") as mock_client_session,
+    ):
+        mock_transport = (AsyncMock(), AsyncMock(), AsyncMock())
+        mock_streamable_client.return_value.__aenter__ = AsyncMock(return_value=mock_transport)
+        mock_streamable_client.return_value.__aexit__ = AsyncMock()
+        mock_client_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_client_session.return_value.__aexit__ = AsyncMock()
+
+        await conn.connect()
+
+        mock_streamable_client.assert_called_once_with(
+            "https://api.getfloo.com/mcp",
+            headers={"Authorization": "Bearer test-key"},
+        )
