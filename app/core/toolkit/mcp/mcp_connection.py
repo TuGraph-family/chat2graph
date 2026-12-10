@@ -166,9 +166,10 @@ class McpConnection(ToolConnection):
     async def _connect_streamable_http(self):
         """Initialize Streamable HTTP transport connection using AsyncExitStack."""
         config = self.transport_config
-        joined_url = urljoin(config.url, "streamable")
+        # The configured URL is the full Streamable HTTP endpoint
+        # (e.g. https://api.getfloo.com/mcp); use it as-is.
         transport = await self._exit_stack.enter_async_context(
-            streamablehttp_client(joined_url, headers=config.headers)
+            streamablehttp_client(config.url, headers=config.headers)
         )
         read_stream, write_stream, _ = transport
         self._session = await self._exit_stack.enter_async_context(
